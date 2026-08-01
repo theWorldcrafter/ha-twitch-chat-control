@@ -1,0 +1,20 @@
+send_message:
+  name: Send chat message
+  description: Sends a message to the connected Twitch channel's chat.
+  fields:
+    message:
+      name: Message
+      description: The text to send to chat.
+      required: true
+      example: "Light turned on!"
+      selector:
+        text:
+    config_entry_id:
+      name: Channel
+      description: >-
+        Which configured Twitch channel to send to. Only needed if you have
+        more than one channel configured.
+      required: false
+      selector:
+        config_entry:
+          integration: twitch_chat_control

@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Twitch-Kanal verbinden",
+        "description": "Gib die Zugangsdaten deiner Twitch-App ein (aus https://dev.twitch.tv/console/apps) sowie den Login-Namen des Kanals, mit dem verbunden werden soll.",
+        "data": {
+          "client_id": "Client ID",
+          "client_secret": "Client Secret (optional, bei Public Client leer lassen)",
+          "broadcaster_login": "Kanal-Login-Name (z.B. meinkanal)"
+        }
+      },
+      "device_auth": {
+        "title": "Bei Twitch autorisieren"
+      },
+      "reauth_confirm": {
+        "title": "Twitch erneut autorisieren",
+        "description": "Die gespeicherte Twitch-Autorisierung für den Kanal \"{broadcaster_login}\" ist nicht mehr gültig. Fahre fort, um erneut zu autorisieren."
+      }
+    },
+    "progress": {
+      "waiting_for_authorization": "Öffne {verification_uri} in einem Browser und gib diesen Code ein:\n\n## {user_code}\n\nWarte auf deine Bestätigung bei Twitch..."
+    },
+    "abort": {
+      "already_configured": "Dieser Twitch-Kanal ist bereits konfiguriert.",
+      "auth_failed": "Autorisierung fehlgeschlagen: {error}",
+      "user_lookup_failed": "Es konnte kein Twitch-Kanal mit diesem Login-Namen gefunden werden.",
+      "reauth_successful": "Die erneute Autorisierung war erfolgreich."
+    },
+    "error": {
+      "device_code_request_failed": "Der Twitch-Autorisierungsvorgang konnte nicht gestartet werden. Prüfe die Client ID."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Twitch Chat & Channel Points Control Optionen",
+        "data": {
+          "command_prefix": "Chat-Befehlspräfix"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Chat-Nachricht senden",
+      "description": "Sendet eine Nachricht an den Chat des verbundenen Twitch-Kanals.",
+      "fields": {
+        "message": {
+          "name": "Nachricht",
+          "description": "Der zu sendende Text."
+        },
+        "config_entry_id": {
+          "name": "Kanal",
+          "description": "An welchen konfigurierten Twitch-Kanal gesendet werden soll."
+        }
+      }
+    }
+  }
+}

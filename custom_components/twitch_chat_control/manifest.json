@@ -1,0 +1,12 @@
+{
+  "domain": "twitch_chat_control",
+  "name": "Twitch Chat & Channel Points Control",
+  "codeowners": ["@your-github-handle"],
+  "config_flow": true,
+  "documentation": "https://github.com/your-github-handle/ha-twitch-chat-control",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/your-github-handle/ha-twitch-chat-control/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

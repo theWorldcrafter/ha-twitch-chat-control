@@ -1,0 +1,5 @@
+{
+  "name": "Twitch Chat & Channel Points Control",
+  "render_readme": true,
+  "homeassistant": "2023.9.0"
+}

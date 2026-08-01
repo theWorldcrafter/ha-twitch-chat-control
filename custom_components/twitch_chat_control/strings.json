@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect a Twitch channel",
+        "description": "Enter the credentials of your Twitch application (from https://dev.twitch.tv/console/apps) and the login name of the channel to connect to.",
+        "data": {
+          "client_id": "Client ID",
+          "client_secret": "Client Secret (optional, leave empty for a Public client)",
+          "broadcaster_login": "Channel login name (e.g. mychannel)"
+        }
+      },
+      "device_auth": {
+        "title": "Authorize with Twitch"
+      },
+      "reauth_confirm": {
+        "title": "Re-authorize Twitch",
+        "description": "The stored Twitch authorization for channel \"{broadcaster_login}\" is no longer valid. Continue to authorize again."
+      }
+    },
+    "progress": {
+      "waiting_for_authorization": "Open {verification_uri} in a browser and enter this code:\n\n## {user_code}\n\nWaiting for you to approve the request on Twitch..."
+    },
+    "abort": {
+      "already_configured": "This Twitch channel is already configured.",
+      "auth_failed": "Authorization failed: {error}",
+      "user_lookup_failed": "Could not find a Twitch channel with that login name.",
+      "reauth_successful": "Re-authorization was successful."
+    },
+    "error": {
+      "device_code_request_failed": "Could not start the Twitch authorization flow. Check the Client ID."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Twitch Chat & Channel Points Control options",
+        "data": {
+          "command_prefix": "Chat command prefix"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Send chat message",
+      "description": "Sends a message to the connected Twitch channel's chat.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "The text to send to chat."
+        },
+        "config_entry_id": {
+          "name": "Channel",
+          "description": "Which configured Twitch channel to send to."
+        }
+      }
+    }
+  }
+}
