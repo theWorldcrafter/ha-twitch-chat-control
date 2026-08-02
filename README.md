@@ -142,6 +142,223 @@ redeemed_at: "2026-08-02T12:34:56Z"
 entry_id: "..."
 ```
 
+## Weitere Anwendungsbeispiele
+
+### HA-Zustände im Chat ausgeben
+
+`!temperatur` antwortet mit dem aktuellen Sensorwert:
+
+```yaml
+alias: "Twitch: Temperatur ausgeben"
+trigger:
+  - platform: event
+    event_type: twitch_chat_control_command
+    event_data:
+      command: temperatur
+condition: []
+action:
+  - action: twitch_chat_control.send_message
+    data:
+      message: >-
+        {{ trigger.event.data.user }}, aktuelle Temperatur:
+        {{ states('sensor.wohnzimmer_temperatur') }} °C
+mode: queued
+```
+
+`!status` kombiniert mehrere Entitäten in einer Antwort:
+
+```yaml
+alias: "Twitch: Status ausgeben"
+trigger:
+  - platform: event
+    event_type: twitch_chat_control_command
+    event_data:
+      command: status
+condition: []
+action:
+  - action: twitch_chat_control.send_message
+    data:
+      message: >-
+        Licht: {{ states('light.wohnzimmer') }} | Temp:
+        {{ states('sensor.wohnzimmer_temperatur') }}°C | Tür:
+        {{ states('binary_sensor.haustuer') }}
+mode: queued
+```
+
+### Mehrere Befehle in einer Automation bündeln (Router-Pattern)
+
+Statt für jeden Befehl eine eigene Automation anzulegen, lässt sich ein
+"Router" bauen, der auf alle `twitch_chat_control_command`-Events hört und
+per `command` verzweigt:
+
+```yaml
+alias: "Twitch: Befehls-Router"
+trigger:
+  - platform: event
+    event_type: twitch_chat_control_command
+condition: []
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.event.data.command == 'licht' }}"
+        sequence:
+          - action: light.toggle
+            target:
+              entity_id: light.wohnzimmer
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.event.data.command == 'musik' }}"
+        sequence:
+          - action: media_player.media_play_pause
+            target:
+              entity_id: media_player.wohnzimmer
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.event.data.command == 'ping' }}"
+        sequence:
+          - action: twitch_chat_control.send_message
+            data:
+              message: "Pong, {{ trigger.event.data.user }}!"
+mode: queued
+```
+
+### Berechtigungsprüfung: nur Mods/Broadcaster dürfen einen Befehl auslösen
+
+Jedes Event enthält das Feld `badges` (Rohwert aus den Twitch-IRC-Tags, z. B.
+`broadcaster/1,moderator/1`). Damit lassen sich sensible Befehle (z. B. eine
+Tür entriegeln) auf bestimmte Rollen einschränken:
+
+```yaml
+alias: "Twitch: Tür entriegeln (nur Mods/Broadcaster)"
+trigger:
+  - platform: event
+    event_type: twitch_chat_control_command
+    event_data:
+      command: entriegeln
+condition:
+  - condition: template
+    value_template: >-
+      {{ 'broadcaster' in trigger.event.data.badges
+         or 'moderator' in trigger.event.data.badges }}
+action:
+  - action: lock.unlock
+    target:
+      entity_id: lock.haustuer
+  - action: twitch_chat_control.send_message
+    data:
+      message: "Tür wurde von {{ trigger.event.data.user }} entriegelt."
+mode: queued
+```
+
+### Cooldown / Missbrauchsschutz für einen Befehl
+
+Um zu verhindern, dass ein Befehl im Sekundentakt gespammt wird (z. B. eine
+smarte Kaffeemaschine), hilft ein `input_boolean`-Helfer als Sperre
+(**Einstellungen → Geräte & Dienste → Helfer → Ein/Aus-Schalter**, z. B.
+`input_boolean.kaffee_cooldown`):
+
+```yaml
+alias: "Twitch: Kaffee bestellen (mit Cooldown)"
+trigger:
+  - platform: event
+    event_type: twitch_chat_control_command
+    event_data:
+      command: kaffee
+condition:
+  - condition: state
+    entity_id: input_boolean.kaffee_cooldown
+    state: "off"
+action:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.kaffee_cooldown
+  - action: switch.turn_on
+    target:
+      entity_id: switch.kaffeemaschine
+  - action: twitch_chat_control.send_message
+    data:
+      message: "Kaffee wird gebrüht! ☕ (nächste Bestellung erst in 10 Minuten möglich)"
+  - delay:
+      minutes: 10
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.kaffee_cooldown
+mode: single
+```
+
+### Sprachausgabe bei einer Kanalpunkte-Einlösung mit Freitext
+
+Belohnungen mit aktivierter Texteingabe (z. B. "Sag etwas zum Stream") lassen
+sich per TTS im Raum vorlesen (Entity-IDs an die eigene TTS-Engine anpassen,
+z. B. Piper, Google Translate, Cloud):
+
+```yaml
+alias: "Twitch: TTS bei Sprachnachricht-Belohnung"
+trigger:
+  - platform: event
+    event_type: twitch_chat_control_reward_redeemed
+    event_data:
+      reward_title: "Sag etwas zum Stream"
+condition: []
+action:
+  - action: tts.speak
+    target:
+      entity_id: tts.piper
+    data:
+      media_player_entity_id: media_player.wohnzimmer_lautsprecher
+      message: >-
+        {{ trigger.event.data.user }} sagt: {{ trigger.event.data.user_input }}
+mode: queued
+```
+
+### Push-Benachrichtigung bei einer teuren Belohnung
+
+```yaml
+alias: "Twitch: Benachrichtigung bei teurer Belohnung"
+trigger:
+  - platform: event
+    event_type: twitch_chat_control_reward_redeemed
+condition:
+  - condition: template
+    value_template: "{{ trigger.event.data.reward_cost | int >= 5000 }}"
+action:
+  - action: notify.mobile_app_dein_handy
+    data:
+      title: "Große Belohnung eingelöst!"
+      message: >-
+        {{ trigger.event.data.user }} hat "{{ trigger.event.data.reward_title }}"
+        für {{ trigger.event.data.reward_cost }} Punkte eingelöst.
+mode: queued
+```
+
+### Kamera-Schnappschuss per Chat-Befehl
+
+```yaml
+alias: "Twitch: Kamera-Schnappschuss"
+trigger:
+  - platform: event
+    event_type: twitch_chat_control_command
+    event_data:
+      command: snapshot
+condition: []
+action:
+  - action: camera.snapshot
+    target:
+      entity_id: camera.werkstatt
+    data:
+      filename: "/config/www/twitch_snapshot.jpg"
+  - action: twitch_chat_control.send_message
+    data:
+      message: "Schnappschuss gemacht, {{ trigger.event.data.user }}! 📸"
+mode: queued
+```
+
+Diese Beispiele lassen sich beliebig kombinieren – jedes Event
+(`twitch_chat_control_command`, `twitch_chat_control_message`,
+`twitch_chat_control_reward_redeemed`) kann in beliebig vielen eigenen
+Automationen als Trigger verwendet werden.
+
 ## Hinweise
 
 - Es wird nur der Chat-Account/Broadcaster-Account benötigt, mit dem der
