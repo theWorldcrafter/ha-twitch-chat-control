@@ -40,6 +40,14 @@ RECONNECT_MIN_DELAY = 5
 RECONNECT_MAX_DELAY = 120
 TOKEN_REFRESH_SAFETY_MARGIN = 300  # refresh this many seconds before expiry
 
+# How many times a failed background token refresh is retried (with
+# exponential backoff) before giving up and asking the user to
+# re-authorize. Avoids treating a single transient network error as a
+# reason to prompt for re-authorization.
+TOKEN_REFRESH_MAX_RETRIES = 4
+TOKEN_REFRESH_RETRY_BASE_DELAY = 30  # seconds, doubles each retry
+TOKEN_REFRESH_RETRY_MAX_DELAY = 900  # cap backoff at 15 minutes
+
 SERVICE_SEND_MESSAGE = "send_message"
 ATTR_MESSAGE = "message"
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"

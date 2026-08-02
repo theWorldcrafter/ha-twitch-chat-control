@@ -47,6 +47,9 @@ from .const import (
     EVENT_CHAT_MESSAGE,
     EVENT_REWARD_REDEEMED,
     SERVICE_SEND_MESSAGE,
+    TOKEN_REFRESH_MAX_RETRIES,
+    TOKEN_REFRESH_RETRY_BASE_DELAY,
+    TOKEN_REFRESH_RETRY_MAX_DELAY,
     TOKEN_REFRESH_SAFETY_MARGIN,
 )
 from .eventsub import TwitchEventSubClient
@@ -137,20 +140,47 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id] = runtime
 
     def schedule_refresh() -> None:
+        """Schedule the next refresh based on when the current token expires."""
         expires_at = entry.data.get(CONF_TOKEN_EXPIRES_AT, time.time() + 3600)
         delay = max(60, expires_at - time.time() - TOKEN_REFRESH_SAFETY_MARGIN)
+        runtime.unsub_refresh = async_call_later(hass, delay, _make_refresh_attempt(0))
 
-        async def _refresh(_now) -> None:
+    def _make_refresh_attempt(retry_count: int) -> Callable:
+        async def _attempt(_now) -> None:
             try:
                 await _async_refresh_token(hass, entry)
             except TwitchAuthError as err:
-                _LOGGER.error(
-                    "Twitch token refresh failed, starting re-authorization: %s", err
-                )
-                entry.async_start_reauth(hass)
+                if retry_count < TOKEN_REFRESH_MAX_RETRIES:
+                    backoff = min(
+                        TOKEN_REFRESH_RETRY_MAX_DELAY,
+                        TOKEN_REFRESH_RETRY_BASE_DELAY * (2**retry_count),
+                    )
+                    _LOGGER.warning(
+                        "Twitch token refresh failed (attempt %s/%s), retrying in %ss: %s",
+                        retry_count + 1,
+                        TOKEN_REFRESH_MAX_RETRIES,
+                        backoff,
+                        err,
+                    )
+                    runtime.unsub_refresh = async_call_later(
+                        hass, backoff, _make_refresh_attempt(retry_count + 1)
+                    )
+                else:
+                    _LOGGER.error(
+                        "Twitch token refresh failed after %s attempts, "
+                        "starting re-authorization: %s",
+                        TOKEN_REFRESH_MAX_RETRIES,
+                        err,
+                    )
+                    entry.async_start_reauth(hass)
+                    # Do not reschedule: a successful reauth reloads the entry
+                    # (which calls schedule_refresh() again on fresh setup).
+                    # Rescheduling here would keep spawning a new reauth flow
+                    # every retry interval instead of prompting once.
+                return
             schedule_refresh()
 
-        runtime.unsub_refresh = async_call_later(hass, delay, _refresh)
+        return _attempt
 
     schedule_refresh()
 

@@ -125,7 +125,11 @@ class TwitchChatControlConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if self._task is None:
             self._task = self.hass.async_create_task(
                 async_wait_for_device_token(
-                    session, self._client_id, self._client_secret, self._device_info
+                    session,
+                    self._client_id,
+                    self._client_secret,
+                    self._device_info,
+                    OAUTH_SCOPES,
                 )
             )
 

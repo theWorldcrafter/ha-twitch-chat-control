@@ -60,6 +60,7 @@ async def async_poll_device_token(
     client_id: str,
     client_secret: str | None,
     device_code: str,
+    scopes: str,
 ) -> TokenInfo:
     """Poll once for the token tied to a device code.
 
@@ -69,6 +70,7 @@ async def async_poll_device_token(
     data = {
         "client_id": client_id,
         "device_code": device_code,
+        "scopes": scopes,
         "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
     }
     if client_secret:
@@ -93,6 +95,7 @@ async def async_wait_for_device_token(
     client_id: str,
     client_secret: str | None,
     info: DeviceCodeInfo,
+    scopes: str,
 ) -> TokenInfo:
     """Poll until the user approves the device code, or it expires."""
     deadline = time.time() + info.expires_in
@@ -101,7 +104,7 @@ async def async_wait_for_device_token(
         await asyncio.sleep(interval)
         try:
             return await async_poll_device_token(
-                session, client_id, client_secret, info.device_code
+                session, client_id, client_secret, info.device_code, scopes
             )
         except TwitchAuthPending:
             continue
